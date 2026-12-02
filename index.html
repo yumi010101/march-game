@@ -2,854 +2,508 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>誰在三月失了神 - 手機/電腦雙用 Demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>誰在三月失了神 - 完整三幕劇</title>
+<!-- ★ 新增：在 HTML 頂部就告訴瀏覽器，低優先級在背景偷偷下載這兩張圖 -->
+<link rel="preload" as="image" href="theater-bg.png?v=13" fetchpriority="high">
+<link rel="preload" as="image" href="chengxi.png?v=13" fetchpriority="high">
+<link rel="preload" as="image" href="xiangmu.png?v=13" fetchpriority="high">
+<link rel="preload" as="image" href="room-bg.png?v=13" fetchpriority="low">
+<link rel="preload" as="image" href="bar-bg.png?v=13" fetchpriority="low">
 <style>
-  :root {
-    --bg-dark: #07090e;
-    --panel-bg: #11151f;
-    --border: #232a3d;
-    --text: #d3d8e2;
-    --accent: #58a6ff;
-    --memory: #e5b544;
-    --danger: #f85149;
-    --green: #3fb950;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-  body {
-    background: var(--bg-dark);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", serif;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    padding: 8px;
-  }
-  #game-wrapper {
-    width: 100%;
-    max-width: 860px;
-    background: var(--panel-bg);
-    border: 1px solid var(--border);
-    box-shadow: 0 16px 50px rgba(0,0,0,0.85);
-    border-radius: 8px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    position: relative;
-  }
+  :root { --bg-dark: #050608; --panel-bg: #11151f; --border: #232a3d; --text: #ffffff; --accent: #58a6ff; --memory: #e5b544; --danger: #f85149; --green: #3fb950; }
 
-  header {
-    background: #0b0e14;
-    border-bottom: 1px solid var(--border);
-    padding: 10px 16px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.85rem;
-  }
+  html, body { height: 100%; height: 100dvh; width: 100%; margin: 0; padding: 0; overflow: hidden; background: var(--bg-dark); }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+  body { display: flex; justify-content: center; align-items: center; color: var(--text); font-family: -apple-system, sans-serif; }
+
+  #game-wrapper { width: 100%; max-width: 550px; height: 100%; height: 100dvh; background: var(--bg-dark); display: flex; flex-direction: column; position: relative; overflow: hidden; margin: 0 auto; }
+
+  header { background: #0b0e14; border-bottom: 1px solid var(--border); padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; font-size: 0.85rem;}
   .badge { color: var(--memory); border: 1px solid var(--memory); padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; }
 
-  /* 探索畫面 */
-  #stage-wrap {
-    width: 100%;
-    height: 320px;
-    background: #020305;
-    position: relative;
-    overflow: hidden;
-  }
-  canvas#world-canvas {
-    width: 100%;
-    height: 100%;
-    display: block;
-    image-rendering: pixelated;
-  }
+  #stage-wrap { width: 100%; aspect-ratio: 4 / 3; background: #1c140f; position: relative; flex-shrink: 0; border-bottom: 2px solid #0f131a; overflow: hidden; }
+  canvas#world-canvas { width: 100%; height: 100%; display: block; image-rendering: auto; }
+  #interact-prompt { position: absolute; top: 25%; left: 50%; transform: translate(-50%, -50%); background: rgba(13,17,23,0.95); border: 1px solid var(--memory); color: #fff; padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; display: none; z-index: 10; }
 
-  /* 懸浮提示 */
-  #interact-prompt {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: rgba(13, 17, 23, 0.92);
-    border: 1px solid var(--memory);
-    color: #fff;
-    padding: 6px 12px;
-    border-radius: 16px;
-    font-size: 0.75rem;
-    pointer-events: none;
-    display: none;
-    z-index: 10;
-    box-shadow: 0 0 12px rgba(229, 181, 68, 0.35);
-  }
+  #mobile-controls { display: flex; justify-content: space-between; align-items: center; padding: 8px 20px; background: #0b0e14; border-bottom: 1px solid var(--border); flex-shrink: 0; transition: opacity .2s; }
+  #mobile-controls.disabled { opacity: .42; }
+  #mobile-controls.disabled .touch-btn, #mobile-controls.disabled .interact-btn { pointer-events: none; }
+  .d-pad { display: flex; gap: 14px; }
+  .touch-btn, .interact-btn { height: 48px; background: #1f2633; border: 1px solid var(--border); color: #fff; border-radius: 8px; display: flex; justify-content: center; align-items: center; cursor: pointer; touch-action: none; transition: 0.2s; }
+  .touch-btn { width: 60px; font-size: 1.4rem; }
+  .interact-btn { width: 110px; background: #252e3d; border-color: var(--memory); color: var(--memory); font-size: 1.1rem; font-weight: bold; letter-spacing: 1px; }
+  .touch-btn:active, .interact-btn:active { transform: scale(0.95); }
 
-  /* 手機專屬虛擬控制器 */
-  #mobile-controls {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 16px;
-    background: #0b0e14;
-    border-top: 1px solid var(--border);
-  }
-  .d-pad { display: flex; gap: 12px; }
-  .touch-btn {
-    width: 54px;
-    height: 50px;
-    background: #1f2633;
-    border: 1px solid var(--border);
-    color: #fff;
-    border-radius: 8px;
-    font-size: 1.1rem;
-    font-weight: bold;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    cursor: pointer;
-  }
-  .touch-btn:active { background: var(--accent); }
-  .interact-btn {
-    width: 90px;
-    height: 50px;
-    background: #252e3d;
-    border: 1px solid var(--memory);
-    color: var(--memory);
-    border-radius: 8px;
-    font-size: 0.85rem;
-    font-weight: bold;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    cursor: pointer;
-  }
-  .interact-btn:active { background: var(--memory); color: #000; }
+  #dialogue-area { background: linear-gradient(180deg, #121722 0%, #050608 100%); padding: 12px 20px max(12px, env(safe-area-inset-bottom)); flex: 1; min-height: 150px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; touch-action: pan-y; box-shadow: inset 0 10px 20px rgba(0,0,0,0.3); }
+  .speaker-name { font-size: 1rem; font-weight: bold; color: var(--accent); flex-shrink: 0; letter-spacing: 1px; }
+  .dialogue-body { font-size: 1rem; line-height: 1.5; color: #e6edf3; flex-shrink: 0; letter-spacing: 0.5px; }
 
-  /* 底部對話區 */
-  #dialogue-area {
-    background: #090c12;
-    border-top: 1px solid var(--border);
-    padding: 12px 16px;
-    min-height: 110px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 6px;
-  }
-  .speaker-name { font-size: 0.8rem; font-weight: bold; color: var(--accent); }
-  .dialogue-body { font-size: 0.88rem; line-height: 1.5; color: #e6edf3; }
-  .dialogue-actions { display: flex; gap: 8px; margin-top: 4px; }
-  .action-btn-sm {
-    padding: 6px 12px;
-    background: #1f242c;
-    border: 1px solid var(--border);
-    color: #fff;
-    border-radius: 4px;
-    font-size: 0.75rem;
-    cursor: pointer;
-  }
-  .action-btn-sm:active { background: #30363d; border-color: var(--accent); }
+  .action-btn-sm { padding: 12px 18px; background: rgba(31,38,51,0.8); border: 1px solid #3d4b66; color: #fff; border-radius: 8px; font-size: 1rem; cursor: pointer; display: block; width: 100%; margin-top: auto; text-align: center; transition: 0.2s; }
+  .action-btn-sm:active { background: #3d4b66; }
 
-  /* 解謎彈窗 */
-  #puzzle-overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(7, 9, 14, 0.98);
-    z-index: 30;
-    display: none;
-    flex-direction: column;
-    padding: 14px;
-    overflow-y: auto;
-  }
-  #puzzle-overlay.show { display: flex; }
-  .puzzle-grid { display: flex; flex-direction: column; gap: 12px; margin: 12px 0; }
-  @media (min-width: 600px) {
-    .puzzle-grid { display: grid; grid-template-columns: 1fr 1fr; }
-  }
-  .p-card { background: #0b0e14; border: 1px solid var(--border); border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-  .p-title { font-size: 0.8rem; color: #8b949e; border-bottom: 1px solid #1a202c; padding-bottom: 4px; display: flex; justify-content: space-between; }
-  
-  button.p-btn {
-    padding: 8px;
-    background: #1f242c;
-    border: 1px solid var(--border);
-    color: #fff;
-    border-radius: 4px;
-    font-size: 0.8rem;
-    cursor: pointer;
-  }
-  button.p-btn.active { background: #1f6feb; border-color: #58a6ff; }
-  
-  .sync-act-btn {
-    padding: 12px;
-    background: #21262d;
-    border: 1px solid var(--border);
-    color: #c9d1d9;
-    border-radius: 6px;
-    font-size: 0.9rem;
-    font-weight: bold;
-    cursor: pointer;
-  }
-  .sync-act-btn.ready { background: var(--green); color: #fff; }
+  #puzzle-overlay, #story-modal { position: absolute; inset: 0; z-index: 50; display: none; background: rgba(5,6,8,0.98); padding: 20px; overflow-y: auto; flex-direction: column; touch-action: pan-y; }
+  #puzzle-overlay.show, #story-modal.show { display: flex; }
+  .p-card { background: #0b0e14; border: 1px solid var(--border); border-radius: 6px; padding: 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .p-btn { padding: 12px; background: #1f242c; border: 1px solid var(--border); color: #fff; border-radius: 6px; font-size: 1rem; cursor: pointer; }
+  .sync-act-btn { padding: 16px; background: #21262d; border: 1px solid var(--border); color: #c9d1d9; border-radius: 6px; font-size: 1.1rem; font-weight: bold; margin-top: 10px; cursor: pointer; transition: 0.3s; }
+  .sync-act-btn.ready { background: var(--green); color: #fff; box-shadow: 0 0 15px rgba(63,185,80,0.4); }
 
-  /* 劇情彈窗 */
-  #story-modal {
-    position: absolute;
-    inset: 0;
-    background: rgba(4, 5, 8, 0.98);
-    z-index: 50;
-    display: none;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    padding: 24px;
-    text-align: center;
-  }
-  #story-modal.show { display: flex; }
-  #story-modal h2 { color: var(--memory); font-size: 1.2rem; margin-bottom: 12px; }
-  #story-modal p { max-width: 500px; line-height: 1.8; font-size: 0.85rem; color: #e6edf3; margin-bottom: 20px; white-space: pre-line; }
+  #story-modal { justify-content: center; align-items: center; text-align: center; } #story-modal h2 { color: var(--memory); margin-bottom: 16px; font-size: 1.4rem; } #story-modal p { line-height: 1.8; color: #e6edf3; margin-bottom: 24px; font-size: 1.05rem; white-space: pre-line; }
+  #start-screen, #end-screen { position: absolute; inset: 0; z-index: 100; background: #040609; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+  #asset-loading { width: min(320px, 78%); margin-top: 18px; color:#8b949e; font-size:.82rem; line-height:1.6; }
+  #asset-progress { width:100%; height:6px; margin-top:8px; border-radius:99px; background:#1f2633; overflow:hidden; }
+  #asset-progress-bar { width:0%; height:100%; background:var(--accent); transition:width .2s ease; }
+  .start-game-btn:disabled { opacity:.45; cursor:wait; box-shadow:none; }
+  #end-screen { display: none; }
+  .main-title { font-size: 2.2rem; font-weight: bold; color: var(--memory); margin-bottom: 12px; letter-spacing: 4px; }
+  .sub-title { font-size: 1rem; color: #8b949e; margin-bottom: 40px; letter-spacing: 2px; }
+  .start-game-btn { padding: 16px 40px; font-size: 1.2rem; font-weight: bold; background: var(--accent); color: #fff; border: none; border-radius: 30px; cursor: pointer; box-shadow: 0 0 20px rgba(88,166,255,0.3); transition: 0.2s; }
+  .start-game-btn:active { transform: scale(0.95); background: #3b8eed; }
+
+  @media (min-width: 600px) { #game-wrapper { height: 95vh; max-height: 900px; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); } }
 </style>
 </head>
 <body>
-
 <div id="game-wrapper">
-  <header>
-    <div><strong>誰在三月失了神</strong> <span id="chapter-sub" style="color:#6e7681; font-size:0.75rem; margin-left:6px;">第一幕 · 咖啡廳</span></div>
-    <div class="badge" id="chapter-badge">第 1 場：碎琉璃</div>
-  </header>
+  <div id="start-screen"><div class="main-title">誰在三月失了神</div><div class="sub-title">雙軌共感 敘事體驗</div><button class="start-game-btn" id="start-game-btn" onclick="Flow.startGame()" disabled>場景載入中…</button><div id="asset-loading">正在載入第一幕場景…<div id="asset-progress"><div id="asset-progress-bar"></div></div></div></div>
+  <div id="end-screen"><div class="main-title">未完待續</div><div class="sub-title">記憶的波形，仍在回盪...</div><button class="p-btn" style="margin-top:20px; padding: 12px 30px;" onclick="location.reload()">重新體驗</button></div>
+  <header><div style="color: #fff;"><strong>誰在三月失了神</strong> <span id="chapter-sub" style="color:#8b949e; font-size:0.8rem; margin-left:6px;"></span></div><div class="badge" id="chapter-badge"></div></header>
+  <div id="stage-wrap"><canvas id="world-canvas"></canvas><div id="interact-prompt">[E] 互動</div></div>
+  <div id="mobile-controls"><div class="d-pad"><button class="touch-btn" id="btn-left">◀</button><button class="touch-btn" id="btn-right">▶</button></div><button class="interact-btn" id="btn-act">E 互動</button></div>
+  <div id="dialogue-area"><div class="speaker-name" id="speaker-tag"></div><div class="dialogue-body" id="dialogue-text"></div><div class="dialogue-actions" id="dialogue-actions"></div></div>
 
-  <div id="stage-wrap">
-    <canvas id="world-canvas"></canvas>
-    <div id="interact-prompt">[E] 互動</div>
-  </div>
-
-  <!-- 手機觸控按鈕列 -->
-  <div id="mobile-controls">
-    <div class="d-pad">
-      <button class="touch-btn" id="btn-left">◀</button>
-      <button class="touch-btn" id="btn-right">▶</button>
-    </div>
-    <button class="interact-btn" id="btn-act">E 互動</button>
-  </div>
-
-  <!-- 對話區域 -->
-  <div id="dialogue-area">
-    <div class="speaker-name" id="speaker-tag">系統</div>
-    <div class="dialogue-body" id="dialogue-text">
-      咖啡廳正舉行聲音修復講座。吧檯旁傳來琉璃飾品被撞碎的響聲……
-    </div>
-    <div class="dialogue-actions" id="dialogue-actions"></div>
-  </div>
-
-  <!-- 老戲院解謎介面 -->
   <div id="puzzle-overlay">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <h3 style="color:var(--memory); font-size:0.95rem;">【雙軌共感：老戲院檢票打孔器】</h3>
-      <button class="p-btn" onclick="Puzzle.close()" style="padding:4px 8px;">返回戲院</button>
-    </div>
-
-    <div class="puzzle-grid">
-      <!-- 左：程曦視覺 -->
-      <div class="p-card">
-        <div class="p-title">
-          <span>程曦：觸摸共感</span>
-          <span id="p-v-status">未開啟</span>
-        </div>
-        <div style="height:90px; background:#000; border:1px solid #1a202c; border-radius:4px; overflow:hidden;">
-          <canvas id="vision-canvas" style="width:100%; height:100%;"></canvas>
-        </div>
-        <div>
-          <div style="font-size:0.7rem; color:#8b949e; display:flex; justify-content:space-between;">
-            <span>感官過載</span>
-            <span id="p-overload-txt">0%</span>
-          </div>
-          <div style="width:100%; height:5px; background:#161b22; border-radius:3px; overflow:hidden; margin-top:2px;">
-            <div id="p-overload-bar" style="width:0%; height:100%; background:var(--accent); transition:0.1s;"></div>
-          </div>
-        </div>
-        <button class="p-btn" id="p-touch-btn" onclick="Puzzle.toggleTouch()">🖐 脫下手套觸摸打孔器 (聚焦)</button>
-      </div>
-
-      <!-- 右：李相暮音訊 -->
-      <div class="p-card">
-        <div class="p-title">
-          <span>李相暮：頻率去噪</span>
-          <span id="p-a-status" style="color:var(--danger);">高噪訊</span>
-        </div>
-        <div style="height:90px; background:#000; border:1px solid #1a202c; border-radius:4px; overflow:hidden;">
-          <canvas id="waveform-canvas" style="width:100%; height:100%;"></canvas>
-        </div>
-        <div>
-          <div style="font-size:0.7rem; color:#8b949e; display:flex; justify-content:space-between;">
-            <span>低頻切除 (HPF)</span>
-            <span id="hpf-val-txt">60 Hz</span>
-          </div>
-          <input type="range" id="slider-hpf" min="20" max="500" value="60" style="width:100%; accent-color:var(--memory);" oninput="Puzzle.onHpf(this.value)">
-        </div>
-        <div>
-          <div style="font-size:0.7rem; color:#8b949e; display:flex; justify-content:space-between;">
-            <span>人聲帶通 (BPF)</span>
-            <span id="bpf-val-txt">2900 Hz</span>
-          </div>
-          <input type="range" id="slider-bpf" min="400" max="3500" value="2900" style="width:100%; accent-color:var(--memory);" oninput="Puzzle.onBpf(this.value)">
-        </div>
-      </div>
-    </div>
-
-    <button class="sync-act-btn" id="sync-act-btn" onclick="Puzzle.attemptSync()">⚡ 雙軌記憶對齊 (SYNC)</button>
-  </div>
-
-  <!-- 劇情彈窗 -->
-  <div id="story-modal">
-    <h2 id="modal-title">標題</h2>
-    <p id="modal-desc">內容</p>
-    <button class="p-btn" id="modal-next-btn" style="padding:8px 24px;" onclick="Flow.onModalConfirm()">繼續章節</button>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;"><h3 id="puzzle-title" style="color:var(--memory); font-size:1.1rem;">【共感解謎】</h3><button class="p-btn" onclick="Puzzle.close()" style="padding:6px 12px;">返回</button></div>
+    <div class="p-card" id="card-vision"><div style="color: #8b949e; border-bottom: 1px solid #1a202c; padding-bottom: 4px; display: flex; justify-content: space-between;"><span id="v-title">程曦：視覺重組</span><span id="p-v-status">未開啟</span></div><div style="height:90px; background:#000; border:1px solid #1a202c; border-radius:4px; overflow:hidden;"><canvas id="vision-canvas" style="width:100%; height:100%;"></canvas></div><div id="touch-ui-area" style="width:100%; height:6px; background:#161b22; border-radius:3px; overflow:hidden; margin-top:4px;"><div id="p-overload-bar" style="width:0%; height:100%; background:var(--accent); transition:0.1s;"></div></div><button class="p-btn" id="p-touch-btn">🖐 點擊觸摸黑膠</button><button class="p-btn" id="p-rhythm-btn" style="display:none; background:var(--memory); color:#000; font-weight:bold;" onclick="Puzzle.hitRhythm()">🎵 跟隨舞步 (抓準光圈重合)</button></div>
+    <div class="p-card" id="card-audio"><div style="color: #8b949e; border-bottom: 1px solid #1a202c; padding-bottom: 4px; display: flex; justify-content: space-between;"><span>李相暮：頻率 / 記憶</span><span id="p-a-status" style="color:var(--danger);">高噪訊</span></div><div style="height:90px; background:#000; border:1px solid #1a202c; border-radius:4px; overflow:hidden;"><canvas id="waveform-canvas" style="width:100%; height:100%;"></canvas></div><div id="slider-area" style="margin-top:8px;"><div style="font-size:0.8rem; color:#8b949e; display:flex; justify-content:space-between;"><span id="slider1-label">滑桿1</span><span id="slider1-val-txt">60</span></div><input type="range" id="slider1" min="0" max="100" value="0" style="width:100%; accent-color:var(--memory);" oninput="Puzzle.onSlider1(this.value)"><div style="font-size:0.8rem; color:#8b949e; display:flex; justify-content:space-between; margin-top:4px;"><span id="slider2-label">滑桿2</span><span id="slider2-val-txt">0</span></div><input type="range" id="slider2" min="0" max="100" value="0" style="width:100%; accent-color:var(--memory);" oninput="Puzzle.onSlider2(this.value)"></div></div>
+    <button class="sync-act-btn" id="sync-act-btn" onclick="Puzzle.attemptSync()">⚡ 記憶對齊 (SYNC)</button>
   </div>
 </div>
 
 <script>
-// 圖片載入系統
-const Assets = {
-  chengxiImg: new Image(),
-  xiangmuImg: new Image(),
-  chengxiLoaded: false,
-  xiangmuLoaded: false,
-
+var Sound = {
+  bgm: new Audio('bgm.mp3'),
+  interact: new Audio('interact.mp3'),
   init() {
-    this.chengxiImg.src = 'chengxi.png';
-    this.chengxiImg.onload = () => { this.chengxiLoaded = true; };
-    this.xiangmuImg.src = 'xiangmu.png';
-    this.xiangmuImg.onload = () => { this.xiangmuLoaded = true; };
+    this.bgm.loop = true;          
+    this.bgm.volume = 0.4;         
+    this.interact.volume = 1.0;    
+  },
+  playBGM() {
+    this.bgm.play().catch(e => console.log("BGM 播放失敗，等待互動後播放"));
+  },
+  playInteract() {
+    this.interact.currentTime = 0; 
+    this.interact.play().catch(e => console.log("音效播放失敗"));
   }
 };
 
-// Web Audio
-const Sfx = {
-  ctx: null,
-  noiseNode: null,
-  filterNode: null,
-
-  init() {
-    if (this.ctx) return;
-    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (this.ctx.state === 'suspended') this.ctx.resume();
-
-    const bufSize = this.ctx.sampleRate * 2;
-    const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
-
-    this.noiseNode = this.ctx.createBufferSource();
-    this.noiseNode.buffer = buf;
-    this.noiseNode.loop = true;
-
-    this.filterNode = this.ctx.createBiquadFilter();
-    this.filterNode.type = 'bandpass';
-    this.filterNode.frequency.value = 1000;
-    this.filterNode.Q.value = 3;
-
-    const gain = this.ctx.createGain();
-    gain.gain.value = 0.03;
-
-    this.noiseNode.connect(this.filterNode).connect(gain).connect(this.ctx.destination);
-    this.noiseNode.start();
-  },
-
-  playStep() {
-    if (!this.ctx) return;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(130 + Math.random() * 20, this.ctx.currentTime);
-    g.gain.setValueAtTime(0.04, this.ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.1);
-    osc.connect(g).connect(this.ctx.destination);
-    osc.start();
-    osc.stop(this.ctx.currentTime + 0.1);
-  },
-
-  playGlassBreak() {
-    if (!this.ctx) return;
-    for (let i = 0; i < 4; i++) {
-      const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(2200 + Math.random() * 1800, this.ctx.currentTime + i * 0.04);
-      g.gain.setValueAtTime(0.1, this.ctx.currentTime + i * 0.04);
-      g.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.3);
-      osc.connect(g).connect(this.ctx.destination);
-      osc.start(this.ctx.currentTime + i * 0.04);
-      osc.stop(this.ctx.currentTime + 0.35);
+var Assets = {
+  VERSION: '13',
+  chengxiImg: new Image(), theaterBg: new Image(), xiangmuImg: new Image(), roomBg: new Image(), barBg: new Image(),
+  _loaded: 0, _required: 3,
+  _failed: [],
+  _version: 0,          
+  src(name) { return name + '?v=' + this.VERSION; },
+  mark(img, label) {
+    this._version++;
+    if (img.dataset.required !== '1') return;   
+    if (img.dataset.ready === '1' || img.dataset.failed === '1') return;
+    img.dataset.ready = '1';
+    this._loaded++;
+    if (this._loaded >= this._required) {
+      const btn = document.getElementById('start-game-btn');
+      const loading = document.getElementById('asset-loading');
+      if (btn) { btn.disabled = false; btn.innerText = '開始遊戲'; }
+      if (loading) loading.innerHTML = '第一幕場景已準備完成';
     }
+    const bar = document.getElementById('asset-progress-bar');
+    if (bar) bar.style.width = Math.min(100, Math.round(this._loaded / this._required * 100)) + '%';
   },
+  fail(img, label) {
+    this._version++;
+    if (img.dataset.required !== '1') return;   
+    if (img.dataset.ready === '1' || img.dataset.failed === '1') return;
+    img.dataset.failed = '1'; this._failed.push(label);
+    const bar = document.getElementById('asset-progress-bar');
+    if (bar) bar.style.width = Math.min(100, Math.round((this._loaded + this._failed.length) / this._required * 100)) + '%';
+    const btn = document.getElementById('start-game-btn');
+    const loading = document.getElementById('asset-loading');
+    if (this._failed.length && loading) loading.innerHTML = '部分圖片載入失敗，但仍可嘗試進入遊戲';
+    if (btn) { btn.disabled = false; btn.innerText = '開始遊戲'; }
+  },
+  init() {
+    const bind = (img, name, label, required) => {
+      img.dataset.required = required ? '1' : '0';
+      img.decoding = 'async';
+      try { img.fetchPriority = required ? 'high' : 'low'; } catch (_) {}
+      img.onload = () => this.mark(img, label);
+      img.onerror = () => this.fail(img, label);
+      img.src = this.src(name);
+    };
+    // 優先下載並綁定首頁需要的三張圖
+    bind(this.chengxiImg, 'chengxi.png', '程曦', true);
+    bind(this.theaterBg, 'theater-bg.png', '戲院背景', true);
+    bind(this.xiangmuImg, 'xiangmu.png', '李相暮', true);
 
-  playChimes() {
-    if (!this.ctx) return;
-    [311, 392, 466, 622].forEach((f, i) => {
-      const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, this.ctx.currentTime + i * 0.1);
-      g.gain.setValueAtTime(0.08, this.ctx.currentTime + i * 0.1);
-      g.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 2.5);
-      osc.connect(g).connect(this.ctx.destination);
-      osc.start(this.ctx.currentTime + i * 0.1);
-      osc.stop(this.ctx.currentTime + 2.6);
-    });
+    // ★ 關鍵優化：稍微延遲半秒後，直接在背後偷偷把後面兩關的背景載入，不再等玩家按「開始遊戲」才載入
+    setTimeout(() => {
+      bind(this.roomBg, 'room-bg.png', '房間背景', false);
+      bind(this.barBg, 'bar-bg.png', '酒吧背景', false);
+    }, 500);
   }
 };
 
-// 劇情流
-const Flow = {
-  currentAct: 1,
-
+var Flow = {
+  currentAct: 2, canInteract: false, dialogueActive: false, dialogueQueue: [], onDialogueEnd: null,
+  
+  startGame() { 
+    document.getElementById('start-screen').style.display = 'none'; 
+    this.setAct(2); 
+    // ★ 移除了 Assets.loadRest()，因為現在已經提早偷跑載入了
+    World.start(); 
+    Sound.playBGM(); 
+  },
+  
+  setControlsEnabled(enabled) {
+    const controls = document.getElementById('mobile-controls');
+    if (!controls) return;
+    controls.classList.toggle('disabled', !enabled);
+    controls.setAttribute('aria-disabled', String(!enabled));
+  },
+  endGame() { this.canInteract = false; this.dialogueActive = false; this.setControlsEnabled(false); document.getElementById('interact-prompt').style.display = 'none'; document.getElementById('end-screen').style.display = 'flex'; World.stop(); },
+  startDialogue(queue, callback) {
+    this.canInteract = false;
+    this.dialogueActive = true;
+    this.setControlsEnabled(false);
+    document.getElementById('interact-prompt').style.display = 'none';
+    this.dialogueQueue = [...queue]; this.onDialogueEnd = callback; this.nextDialogue();
+  },
+  nextDialogue() {
+    const dTag = document.getElementById('speaker-tag'); const dText = document.getElementById('dialogue-text'); const dActions = document.getElementById('dialogue-actions');
+    if (this.dialogueQueue.length === 0) {
+      this.dialogueActive = false;
+      this.setControlsEnabled(this.canInteract);
+      const cb = this.onDialogueEnd; this.onDialogueEnd = null;
+      if (cb) cb(); else dActions.innerHTML = "";
+      return;
+    }
+    let current = this.dialogueQueue.shift(); dTag.innerText = current.n; dText.innerText = current.t;
+    dActions.innerHTML = `<button class="action-btn-sm" onclick="Flow.nextDialogue()">繼續對話 ➔</button>`;
+  },
   setAct(act) {
-    this.currentAct = act;
-    const sub = document.getElementById('chapter-sub');
-    const badge = document.getElementById('chapter-badge');
-    const dTag = document.getElementById('speaker-tag');
-    const dText = document.getElementById('dialogue-text');
-    const dActions = document.getElementById('dialogue-actions');
-    dActions.innerHTML = '';
+    this.currentAct = act; this.canInteract = false;
+    const sub = document.getElementById('chapter-sub'); const badge = document.getElementById('chapter-badge');
+    document.getElementById('dialogue-actions').innerHTML = "";
 
-    if (act === 1) {
-      sub.innerText = "第一幕 · 咖啡廳";
-      badge.innerText = "第 1 場：碎琉璃";
-      World.player.x = 200;
-      World.partner.x = 600;
-      dTag.innerText = "李相暮";
-      dText.innerText = "妳的手套滲血了，不要動。用這條手帕止血吧。";
-      dActions.innerHTML = `<button class="action-btn-sm" onclick="Flow.cafeGiveHandkerchief()">【接過手帕止血】</button>`;
-    } else if (act === 2) {
-      sub.innerText = "第二幕 · 老戲院";
-      badge.innerText = "第 14-18 場：舊打孔器";
-      World.player.x = 120;
-      World.partner.x = 640;
-      dTag.innerText = "程曦";
-      dText.innerText = "空氣裡有一種受潮的味道……李相暮，你聽見舊收音機的聲音了嗎？走到中間檢查售票鐵盒。";
+    if (act === 2) {
+      sub.innerText = "第二幕 · 老戲院地下室"; badge.innerText = "第 29 場"; World.player.x = 350; World.player.y = 470; World.partner.x = 1100; World.partner.y = 470;
+      this.startDialogue([ { n: "戲院老闆", t: "「這幾張是從戲院地下室翻出來的，泛黃磨損得厲害，你看看有沒有什麼用得上。」" }, { n: "系統", t: "程曦望著那些邊角破損的黑膠唱片，空氣裡有一種受潮的味道。" }, { n: "程曦", t: "(深吸一口氣，緩緩伸出手……)" } ], () => { document.getElementById('dialogue-actions').innerHTML = `<div style="text-align:center; color:#8b949e; font-size:0.85rem; margin-top:auto; padding:6px;">(提示：點擊下方按鈕或按左右鍵移動，走到桌子旁按 E)</div>`; this.canInteract = true; this.setControlsEnabled(true); });
     } else if (act === 3) {
-      sub.innerText = "第三幕 · 基隆防波堤";
-      badge.innerText = "第 92-94 場：雨夜告別";
-      World.player.x = 160;
-      World.partner.x = 580;
-      dTag.innerText = "李相暮";
-      dText.innerText = "晚上很冷，海風這麼大，妳怎麼一個人跑來這裡？……手套呢？";
-      dActions.innerHTML = `<button class="action-btn-sm" onclick="Flow.breakwaterDropGlove()">【撿起掉落的手套，披上外套】</button>`;
+      sub.innerText = "第三幕 · 程曦房間 (夜)"; badge.innerText = "第 37 場"; World.player.x = 600; World.player.y = 470; World.partner.y = 470;
+      this.startDialogue([ { n: "系統", t: "夜深人靜，窗簾隨風微動，月光落在程曦的臉上。" }, { n: "系統", t: "地板上，那雙從倉庫裡拿回的舊皮鞋靜靜擺著。" }, { n: "程曦", t: "「海邊……」" }, { n: "系統", t: "她下意識脫下手套，指尖輕觸鞋面，似乎仍有一絲濕氣。隨即，強烈的畫面湧入腦海……" } ], () => { document.getElementById('dialogue-actions').innerHTML = `<div style="text-align:center; color:#8b949e; font-size:0.85rem; margin-top:auto; padding:6px;">(提示: 走到舊皮鞋旁按下 [E] 進入夢境)</div>`; this.canInteract = true; this.setControlsEnabled(true); });
+    } else if (act === 4) {
+      sub.innerText = "第四幕 · 廢棄音樂酒吧"; badge.innerText = "第 74 場"; World.player.x = 400; World.player.y = 470; World.partner.x = 1050; World.partner.y = 470;
+      this.startDialogue([ { n: "陳導", t: "「這裡，我打算作為那場舞會的取景地。」" }, { n: "系統", t: "天光斜灑入封存已久的酒吧，木地板泛著歲月的灰黃，四周貼滿斑駁的牆紙。" }, { n: "系統", t: "程曦走入表演空地，望著地上的老舊痕跡，一面破碎的鏡子映出了程曦的模樣。" } ], () => { document.getElementById('dialogue-actions').innerHTML = `<div style="text-align:center; color:#8b949e; font-size:0.85rem; margin-top:auto; padding:6px;">(提示: 走到破碎鏡子前按 [E])</div>`; this.canInteract = true; this.setControlsEnabled(true); });
     }
   },
-
-  cafeGiveHandkerchief() {
-    Sfx.playGlassBreak();
-    document.getElementById('speaker-tag').innerText = "程曦";
-    document.getElementById('dialogue-text').innerText = "「……謝謝。但你的修復音樂太乾淨了，把原本痛苦又真實的破音都當成垃圾丟掉了。」";
-    document.getElementById('dialogue-actions').innerHTML = `
-      <button class="action-btn-sm" onclick="Flow.showModal('【受邀參與電影創作】', '李相暮收回手帕：『聲音若沒有人聽得懂，就沒有留存的意義。』\\n數日後，兩人一同受邀前往基隆老戲院，尋找未被記錄的歷史真相。')">
-        前往老戲院 ➔
-      </button>
-    `;
-  },
-
-  breakwaterDropGlove() {
-    Sfx.playChimes();
-    document.getElementById('speaker-tag').innerText = "程曦";
-    document.getElementById('dialogue-text').innerText = "灰色手套滑落在防波堤的積水裡。李相暮彎腰替她撿起，將自己的深色羊毛大衣輕輕披上她的肩頭。";
-    document.getElementById('dialogue-actions').innerHTML = `
-      <button class="action-btn-sm" onclick="Flow.showModal('【終局：三月的基隆港】', '「我三月要去巴黎了，那裡有個研究記憶與聲音共振的實驗室。」李相暮望向海面。\\n「那裡應該沒有雜音吧？」程曦輕聲問。\\n「也許……會太安靜。」\\n海風中，只有微弱的心跳鋼琴旋律靜靜流淌。')">
-        查看尾聲 ➔
-      </button>
-    `;
-  },
-
-  showModal(title, desc) {
-    document.getElementById('modal-title').innerText = title;
-    document.getElementById('modal-desc').innerText = desc;
-    document.getElementById('story-modal').classList.add('show');
-  },
-
-  onModalConfirm() {
-    document.getElementById('story-modal').classList.remove('show');
-    if (this.currentAct === 1) this.setAct(2);
-    else if (this.currentAct === 2) this.setAct(3);
-    else location.reload();
-  }
+  afterVinylPuzzle() { this.canInteract = false; this.startDialogue([ { n: "系統", t: "一個穿著舞鞋的女孩身處昏黃燈光下的舞池，一邊跳舞，一邊哭泣，彷彿在低聲懇求：「不要走……求你……」" }, { n: "系統", t: "程曦猛地回神，手開始顫抖，唱片不穩，輕輕一滑，啪嗒落地。" }, { n: "系統", t: "她驚了一下，迅速後退半步，深吸一口氣，連忙戴上手套。" }, { n: "戲院老闆", t: "「還好吧？這唱片有點年紀了，要小心些。」" }, { n: "程曦", t: "「……對不起。」" }, { n: "戲院老闆", t: "「沒事。這是我偶然間找到的錄影機，看來是我叔叔和我媽媽在練習跳舞，不知道對你們有沒有幫助。」" }, { n: "系統", t: "錄影機裡傳來輕快的圓舞曲。程曦接過錄影機，決定回房間仔細梳理。" } ], () => { document.getElementById('dialogue-actions').innerHTML = `<button class="action-btn-sm" style="background:var(--accent); border:none;" onclick="Flow.setAct(3)">進入下一幕 ➔</button>`; }); },
+  afterDreamPuzzle() { this.canInteract = false; this.startDialogue([ { n: "系統", t: "夢境裡，兩人牽手在小巷裡走……畫面漸暗。最後定格在男孩靠近女孩的耳邊，清晰地說了一句：「我愛妳」。" }, { n: "系統", t: "程曦猛地睜眼，一滴眼淚從眼角滴落。她怔怔看向窗外亮起的天空。" }, { n: "程曦", t: "「海邊……」" }, { n: "系統", t: "她急忙披上外套，衝出房門，去敲李相暮的門。" }, { n: "李相暮", t: "「早上七點妳在幹嘛？」" }, { n: "程曦", t: "「海邊、皮鞋、戲院、港口、軍人……」" }, { n: "系統", t: "兩人比對了彼此的殘留記憶與樂譜，發現兩段命運開始重疊。隨後，他們跟著劇組來到了勘景地。" } ], () => { document.getElementById('dialogue-actions').innerHTML = `<button class="action-btn-sm" style="background:var(--accent); border:none;" onclick="Flow.setAct(4)">前往廢棄酒吧 ➔</button>`; }); },
+  afterDancePuzzle() { this.canInteract = false; this.startDialogue([ { n: "系統", t: "程曦跟著鏡中殘影的節奏，順利完成了「旋轉」與「跨步」……" }, { n: "系統", t: "但在進行到第三步「單腳重心前傾」時，卻不幸失去平衡，整個人向後倒去！" } ], () => { document.getElementById('dialogue-actions').innerHTML = `<button class="action-btn-sm" style="background:var(--danger); font-size:1.1rem; padding:12px;" onclick="Flow.catchHer()">[E] 李相暮接住她！</button>`; }); },
+  catchHer() { this.canInteract = false; this.startDialogue([ { n: "系統", t: "李相暮眼疾手快，一把接住她。" }, { n: "系統", t: "兩人相視，呼吸交錯。" }, { n: "系統", t: "空氣一陣靜默。" } ], () => { document.getElementById('dialogue-actions').innerHTML = `<button class="action-btn-sm" style="background:var(--memory); color:#000; font-weight:bold;" onclick="Flow.endGame()">查看結尾</button>`; }); }
 };
 
-// 探索世界
-const World = {
-  canvas: null,
-  ctx: null,
-  keys: {},
-
-  player: { x: 200, y: 190, speed: 3, dir: 1, isMoving: false, walkFrame: 0 },
-  partner: { x: 600, y: 190 },
+var World = {
+  canvas: null, ctx: null, keys: {},
+  player: { x: 350, y: 470, speed: 6, dir: 1, isMoving: false, walkFrame: 0 },
+  partner: { x: 1100, y: 470, dir: -1 },
   activePrompt: null,
 
+  viewportWidth: 800, viewportHeight: 600,
+  worldWidth: 1400, worldHeight: 600, cameraX: 0,
+
+  _running: false, _raf: 0, _sig: '',
+  _bgCache: {}, _spriteCache: {}, _fallbackCache: {},
+  _elPrompt: null, _elOverlay: null,
+
   init() {
-    Assets.init();
-    this.canvas = document.getElementById('world-canvas');
-    this.ctx = this.canvas.getContext('2d');
-    this.canvas.width = 800;
-    this.canvas.height = 320;
-    this.ctx.imageSmoothingEnabled = false;
+    Assets.init(); this.canvas = document.getElementById('world-canvas');
+    this.ctx = this.canvas.getContext('2d', { alpha: false });
+    this.canvas.width = 800; this.canvas.height = 600; this.ctx.imageSmoothingEnabled = true;
 
-    // 電腦鍵盤監聽
-    window.addEventListener('keydown', (e) => {
-      this.keys[e.key.toLowerCase()] = true;
-      if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(e.key.toLowerCase())) e.preventDefault();
-      if (e.key.toLowerCase() === 'e') this.handleInteract();
-      if (e.key === 'Escape') Puzzle.close();
-      Sfx.init();
+    this._elPrompt = document.getElementById('interact-prompt');
+    this._elOverlay = document.getElementById('puzzle-overlay');
+    this._boundLoop = () => this.loop();
+
+    window.addEventListener('keydown', e => {
+      const key = e.key.toLowerCase();
+      if (key === 'e') { e.preventDefault(); this.handleInteract(); return; }
+      this.keys[key] = true;
+      if (key === 'arrowleft' || key === 'arrowright' || key === 'a' || key === 'd') e.preventDefault();
     });
-    window.addEventListener('keyup', (e) => { this.keys[e.key.toLowerCase()] = false; });
-
-    // 手機虛擬按鈕監聽 (Touch Events)
-    this.setupTouchControl('btn-left', 'arrowleft');
-    this.setupTouchControl('btn-right', 'arrowright');
-    document.getElementById('btn-act').addEventListener('touchstart', (e) => {
+    window.addEventListener('keyup', e => { this.keys[e.key.toLowerCase()] = false; });
+    window.addEventListener('blur', () => { this.keys = {}; });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.stop();
+      else if (document.getElementById('start-screen').style.display === 'none' && document.getElementById('end-screen').style.display !== 'flex') this.start();
+    });
+    this.setupTouch('btn-left', 'arrowleft'); this.setupTouch('btn-right', 'arrowright');
+    const btnAct = document.getElementById('btn-act');
+    btnAct.addEventListener('pointerdown', e => { e.preventDefault(); this.handleInteract(); });
+  },
+  start() { if (this._running) return; this._running = true; this._raf = requestAnimationFrame(this._boundLoop); },
+  stop() { this._running = false; if (this._raf) cancelAnimationFrame(this._raf); this._raf = 0; },
+  setupTouch(id, key) {
+    const el = document.getElementById(id);
+    const press = e => {
       e.preventDefault();
-      Sfx.init();
-      this.handleInteract();
-    });
-    document.getElementById('btn-act').addEventListener('click', () => {
-      Sfx.init();
-      this.handleInteract();
-    });
-
-    Flow.setAct(1);
-    this.loop();
+      this.keys[key] = true;
+      el.classList.add('active');
+      if (e.pointerId !== undefined && el.setPointerCapture) { try { el.setPointerCapture(e.pointerId); } catch (_) {} }
+    };
+    const release = e => {
+      e.preventDefault();
+      this.keys[key] = false;
+      el.classList.remove('active');
+    };
+    el.addEventListener('pointerdown', press);
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+    el.addEventListener('lostpointercapture', release);
   },
-
-  setupTouchControl(elemId, keyName) {
-    const el = document.getElementById(elemId);
-    const press = (e) => { e.preventDefault(); Sfx.init(); this.keys[keyName] = true; };
-    const release = (e) => { e.preventDefault(); this.keys[keyName] = false; };
-    el.addEventListener('touchstart', press);
-    el.addEventListener('touchend', release);
-    el.addEventListener('mousedown', press);
-    el.addEventListener('mouseup', release);
-  },
-
+  
   handleInteract() {
-    if (Flow.currentAct === 1) {
-      if (this.activePrompt === 'PARTNER') Flow.cafeGiveHandkerchief();
-    } else if (Flow.currentAct === 2) {
-      if (this.activePrompt === 'ITEM') Puzzle.open();
-      if (this.activePrompt === 'PARTNER') {
-        document.getElementById('speaker-tag').innerText = "李相暮";
-        document.getElementById('dialogue-text').innerText = "「這座戲院的空氣殘響長達五秒半……收音機裡有隱藏的語音，妳快觸碰鐵盒看看。」";
-      }
-    } else if (Flow.currentAct === 3) {
-      if (this.activePrompt === 'PARTNER') Flow.breakwaterDropGlove();
-    }
+    if (!Flow.canInteract || Flow.dialogueActive || this._elOverlay.classList.contains('show')) return;
+    
+    Sound.playInteract(); 
+    
+    if (this.activePrompt === 'ITEM_VINYL') Puzzle.open(1);
+    else if (this.activePrompt === 'ITEM_DREAM') Puzzle.open(2);
+    else if (this.activePrompt === 'ITEM_DANCE') Puzzle.open(3);
   },
 
   update() {
+    const puzzleOpen = this._elOverlay.classList.contains('show');
+    if (Flow.dialogueActive || puzzleOpen) {
+      this.player.isMoving = false;
+      return;
+    }
     let moving = false;
-    if (this.keys['a'] || this.keys['arrowleft']) {
-      this.player.x -= this.player.speed;
-      this.player.dir = -1;
-      moving = true;
-    }
-    if (this.keys['d'] || this.keys['arrowright']) {
-      this.player.x += this.player.speed;
-      this.player.dir = 1;
-      moving = true;
-    }
-    this.player.x = Math.max(60, Math.min(740, this.player.x));
-    this.player.isMoving = moving;
+    if (this.keys['a'] || this.keys['arrowleft']) { this.player.x -= this.player.speed; this.player.dir = -1; moving = true; }
+    if (this.keys['d'] || this.keys['arrowright']) { this.player.x += this.player.speed; this.player.dir = 1; moving = true; }
 
-    if (moving) {
-      this.player.walkFrame += 0.2;
-      if (Math.sin(this.player.walkFrame) > 0.9) Sfx.playStep();
-    }
+    this.player.x = Math.max(80, Math.min(this.worldWidth - 80, this.player.x));
+    this.player.isMoving = moving; if (moving) this.player.walkFrame += 0.2;
 
-    const prompt = document.getElementById('interact-prompt');
-    const distPartner = Math.abs(this.player.x - this.partner.x);
-    const distItem = Math.abs(this.player.x - 380);
+    this.cameraX = this.player.x - 400;
+    this.cameraX = Math.max(0, Math.min(this.worldWidth - this.viewportWidth, this.cameraX));
 
-    if (Flow.currentAct === 2 && distItem < 60) {
-      this.activePrompt = 'ITEM';
-      prompt.style.display = 'block';
-      prompt.style.left = '380px';
-      prompt.style.top = '140px';
-      prompt.innerText = "點擊 E 觸摸鐵盒";
-    } else if (distPartner < 70) {
-      this.activePrompt = 'PARTNER';
-      prompt.style.display = 'block';
-      prompt.style.left = `${this.partner.x}px`;
-      prompt.style.top = '130px';
-      prompt.innerText = "點擊 E 互動";
-    } else {
-      this.activePrompt = null;
-      prompt.style.display = 'none';
+    const prompt = this._elPrompt;
+    if (!Flow.canInteract) { this.activePrompt = null; if (prompt.style.display !== 'none') prompt.style.display = 'none'; return; }
+
+    let nextPrompt = null, nextText = '';
+    if (Flow.currentAct === 2 && Math.abs(this.player.x - 900) < 100) { nextPrompt = 'ITEM_VINYL'; nextText = "點擊 [E] 觸碰黑膠唱片"; }
+    else if (Flow.currentAct === 3 && Math.abs(this.player.x - 950) < 100) { nextPrompt = 'ITEM_DREAM'; nextText = "點擊 [E] 觸碰舊皮鞋"; }
+    else if (Flow.currentAct === 4 && Math.abs(this.player.x - 700) < 100) { nextPrompt = 'ITEM_DANCE'; nextText = "點擊 [E] 凝視破碎鏡子"; }
+    
+    if (nextPrompt !== this.activePrompt) {
+      this.activePrompt = nextPrompt;
+      if (nextPrompt) { prompt.innerText = nextText; prompt.style.display = 'block'; }
+      else prompt.style.display = 'none';
     }
+  },
+
+  getScaledBg(img, key) {
+    if (!img.complete || img.naturalWidth === 0) return null;
+    const cached = this._bgCache[key];
+    if (cached && cached.nw === img.naturalWidth) return cached.cv;
+    const cv = document.createElement('canvas');
+    cv.width = this.worldWidth; cv.height = this.worldHeight;
+    const cx = cv.getContext('2d');
+    cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+    cx.drawImage(img, 0, 0, this.worldWidth, this.worldHeight);
+    this._bgCache[key] = { cv: cv, nw: img.naturalWidth };
+    return cv;
+  },
+  getScaledSprite(img, key, drawH) {
+    if (!img.complete || img.naturalWidth === 0) return null;
+    const cached = this._spriteCache[key];
+    if (cached && cached.nw === img.naturalWidth) return cached.cv;
+    const ratio = (img.naturalWidth / img.naturalHeight) || 0.6;
+    const w = Math.max(1, Math.round(ratio * drawH));
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = drawH;
+    const cx = cv.getContext('2d');
+    cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+    cx.drawImage(img, 0, 0, w, drawH);
+    this._spriteCache[key] = { cv: cv, nw: img.naturalWidth };
+    return cv;
+  },
+  getFallback(act) {
+    if (this._fallbackCache[act]) return this._fallbackCache[act];
+    const cv = document.createElement('canvas');
+    cv.width = this.worldWidth; cv.height = this.worldHeight;
+    this.drawFallbackScene(cv.getContext('2d'), act);
+    this._fallbackCache[act] = cv;
+    return cv;
+  },
+
+  needsRedraw() {
+    const p = this.player, q = this.partner;
+    const sig = Flow.currentAct + '|' + Math.round(this.cameraX) + '|' + Math.round(p.x) + '|' + p.dir + '|' +
+                (p.isMoving ? Math.round(p.walkFrame * 10) : 'i') + '|' + Math.round(q.x) + '|' + Math.round(q.y) + '|' + q.dir + '|' + Assets._version;
+    if (sig === this._sig) return false;
+    this._sig = sig;
+    return true;
   },
 
   draw() {
-    const ctx = this.ctx;
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.ctx.clearRect(0, 0, this.viewportWidth, this.viewportHeight);
+    this.ctx.save();
+    this.ctx.translate(-Math.round(this.cameraX), 0);
 
-    if (Flow.currentAct === 1) {
-      ctx.fillStyle = "#140f0c";
-      ctx.fillRect(0, 0, this.canvas.width, 200);
-      ctx.fillStyle = "#2b1e16";
-      ctx.fillRect(0, 200, this.canvas.width, 120);
-      ctx.fillStyle = "#58a6ff";
-      for (let i = 0; i < 6; i++) ctx.fillRect(320 + i * 8, 220 + (i % 3) * 4, 3, 3);
-    } else if (Flow.currentAct === 2) {
-      ctx.fillStyle = "#0a0d14";
-      ctx.fillRect(0, 0, this.canvas.width, 200);
-      ctx.fillStyle = "#121722";
-      ctx.fillRect(0, 200, this.canvas.width, 120);
-      ctx.fillStyle = "#1e2533";
-      ctx.fillRect(340, 180, 75, 45);
-      ctx.fillStyle = "#e5b544";
-      ctx.fillRect(368, 174, 18, 10);
-    } else if (Flow.currentAct === 3) {
-      ctx.fillStyle = "#050912";
-      ctx.fillRect(0, 0, this.canvas.width, 200);
-      ctx.fillStyle = "#0b121e";
-      ctx.fillRect(0, 200, this.canvas.width, 120);
-      ctx.strokeStyle = "rgba(255,255,255,0.12)";
-      for (let i = 0; i < 20; i++) {
-        const rx = Math.random() * this.canvas.width;
-        const ry = Math.random() * this.canvas.height;
-        ctx.beginPath();
-        ctx.moveTo(rx, ry);
-        ctx.lineTo(rx - 6, ry + 14);
-        ctx.stroke();
-      }
-    }
+    let currentBg = Assets.theaterBg, bgKey = 'theater';
+    if (Flow.currentAct === 3) { currentBg = Assets.roomBg; bgKey = 'room'; }
+    else if (Flow.currentAct === 4) { currentBg = Assets.barBg; bgKey = 'bar'; }
 
-    this.renderXiangMu(this.partner.x, this.partner.y);
-    this.renderChengXi(this.player.x, this.player.y, this.player.dir, this.player.isMoving ? Math.sin(this.player.walkFrame) * 3 : 0);
+    const bg = this.getScaledBg(currentBg, bgKey);
+    if (bg) this.ctx.drawImage(bg, 0, 0);
+    else this.ctx.drawImage(this.getFallback(Flow.currentAct), 0, 0);
+
+    if (Flow.currentAct !== 3) this.renderXiangMu(this.partner.x, this.partner.y, this.partner.dir);
+    this.renderChengXi(this.player.x, this.player.y, this.player.dir, this.player.isMoving ? Math.sin(this.player.walkFrame)*4 : 0);
+
+    this.ctx.restore();
   },
 
+  drawFallbackScene(ctx, act) {
+    const W = this.worldWidth, H = this.worldHeight;
+    ctx.fillStyle = act === 2 ? '#17141a' : act === 3 ? '#121722' : '#171313';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = act === 2 ? '#211c20' : act === 3 ? '#202635' : '#241a19';
+    ctx.fillRect(0, 0, W, 330);
+    ctx.fillStyle = act === 2 ? '#2b2528' : act === 3 ? '#2a3040' : '#302221';
+    ctx.fillRect(0, 330, W, 140);
+    ctx.fillStyle = act === 2 ? '#31282a' : act === 3 ? '#302c2a' : '#30231f';
+    ctx.fillRect(0, 470, W, 130);
+    ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 2;
+    for (let x = 0; x <= W; x += 70) { ctx.beginPath(); ctx.moveTo(x,470); ctx.lineTo(x,600); ctx.stroke(); }
+    for (let y = 495; y <= 600; y += 38) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  },
+  
   renderChengXi(x, y, dir, bounce) {
-    const ctx = this.ctx;
-    ctx.save();
-    ctx.translate(x, y + bounce);
-    ctx.scale(dir, 1);
-
-    ctx.fillStyle = "rgba(0,0,0,0.4)";
-    ctx.beginPath();
-    ctx.ellipse(0, 72, 20, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (Assets.chengxiLoaded) {
-      const drawH = 135;
-      const drawW = (Assets.chengxiImg.width / Assets.chengxiImg.height) * drawH;
-      ctx.drawImage(Assets.chengxiImg, -drawW / 2, -60, drawW, drawH);
-    } else {
-      ctx.fillStyle = "#3e2723"; ctx.fillRect(-14, -34, 8, 30);
-      ctx.fillStyle = "#f5d0b5"; ctx.fillRect(-7, -44, 15, 16);
-      ctx.fillStyle = "#f0f4f8"; ctx.fillRect(-9, -26, 20, 24);
-      ctx.fillStyle = "#6d4c41"; ctx.fillRect(-13, -2, 26, 46);
-      ctx.fillStyle = "#3e2723"; ctx.fillRect(-9, 44, 7, 28); ctx.fillRect(2, 44, 7, 28);
-    }
+    const ctx = this.ctx; ctx.save(); ctx.translate(x, y + bounce); ctx.scale(dir, 1);
+    ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.ellipse(0, 8, 38, 12, 0, 0, Math.PI * 2); ctx.fill();
+    const drawH = 330;
+    const sprite = this.getScaledSprite(Assets.chengxiImg, 'chengxi', drawH);
+    if (sprite) ctx.drawImage(sprite, -sprite.width / 2, -315);
+    else { ctx.fillStyle = '#ddd'; ctx.beginPath(); ctx.arc(0, -250, 25, 0, Math.PI*2); ctx.fill(); ctx.fillRect(-30, -225, 60, 120); }
     ctx.restore();
   },
 
-  renderXiangMu(x, y) {
-    const ctx = this.ctx;
-    ctx.save();
-    ctx.translate(x, y);
-
-    ctx.fillStyle = "rgba(0,0,0,0.4)";
-    ctx.beginPath();
-    ctx.ellipse(0, 74, 22, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (Assets.xiangmuLoaded) {
-      const drawH = 142;
-      const drawW = (Assets.xiangmuImg.width / Assets.xiangmuImg.height) * drawH;
-      ctx.drawImage(Assets.xiangmuImg, -drawW / 2, -65, drawW, drawH);
-    } else {
-      ctx.fillStyle = "#1a1f2c"; ctx.fillRect(-8, -48, 16, 14);
-      ctx.fillStyle = "#ebd0bc"; ctx.fillRect(-7, -36, 15, 15);
-      ctx.fillStyle = "#c53030"; ctx.fillRect(-12, -20, 24, 6);
-      ctx.fillStyle = "#1e2430"; ctx.fillRect(-10, -14, 20, 48);
-      ctx.fillStyle = "#161b24"; ctx.fillRect(-10, 34, 8, 40); ctx.fillRect(2, 34, 8, 40);
-    }
+  renderXiangMu(x, y, dir) {
+    const ctx = this.ctx; ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
+    ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.ellipse(0, 8, 42, 12, 0, 0, Math.PI * 2); ctx.fill();
+    const drawH = 350;
+    const sprite = this.getScaledSprite(Assets.xiangmuImg, 'xiangmu', drawH);
+    if (sprite) ctx.drawImage(sprite, -sprite.width / 2, -335);
+    else { ctx.fillStyle = '#aaa'; ctx.beginPath(); ctx.arc(0, -270, 25, 0, Math.PI*2); ctx.fill(); ctx.fillRect(-35, -245, 70, 130); }
     ctx.restore();
   },
-
   loop() {
+    if (!this._running) return;
+    this._raf = requestAnimationFrame(this._boundLoop);
     this.update();
-    this.draw();
-    requestAnimationFrame(() => this.loop());
+    if (this._elOverlay.classList.contains('show')) return;
+    if (this.needsRedraw()) this.draw();
   }
 };
 
-// 雙軌解謎
-const Puzzle = {
-  isTouch: false,
-  overload: 0,
-  clarity: 0.1,
-  hpf: 60,
-  bpf: 2900,
-  isVReady: false,
-  isAReady: false,
-
-  open() {
-    document.getElementById('puzzle-overlay').classList.add('show');
-    this.initCanvases();
-    this.puzzleLoop();
+var Puzzle = {
+  type: 1, isTouch: false, overload: 0, clarity: 0.1, val1: 0, val2: 0, isVReady: false, isAReady: false, phase: 0, recordAngle: 0, targetR: 60, hitCount: 0,
+  _rafId: 0,
+  open(type) {
+    this.type = type; document.getElementById('puzzle-overlay').classList.add('show');
+    this.vC = document.getElementById('vision-canvas'); this.vCtx = this.vC.getContext('2d', { alpha: false }); this.vC.width = 300; this.vC.height = 90;
+    this.wC = document.getElementById('waveform-canvas'); this.wCtx = this.wC.getContext('2d', { alpha: false }); this.wC.width = 300; this.wC.height = 90;
+    this.isTouch = false; this.overload = 0; this.clarity = 0.1; this.val1 = 0; this.val2 = 0; this.hitCount = 0; this.targetR = 60; this.isVReady = false; this.isAReady = false;
+    this._lastOverload = -1; this._lastVStat = ''; this._lastATitle = '';
+    const s1 = document.getElementById('slider1'); if (s1) s1.value = 0; const s2 = document.getElementById('slider2'); if (s2) s2.value = 0;
+    document.getElementById('slider1-val-txt').innerText = "0"; document.getElementById('slider2-val-txt').innerText = "0";
+    const touchBtn = document.getElementById('p-touch-btn'); touchBtn.onclick = () => this.toggleTouch();
+    if (type === 1) {
+      document.getElementById('puzzle-title').innerText = "【雙軌共感：泛黃的黑膠】"; document.getElementById('card-audio').style.display = "flex"; document.getElementById('slider-area').style.display = "block"; document.getElementById('p-touch-btn').style.display = "block"; document.getElementById('touch-ui-area').style.display = "block"; document.getElementById('p-rhythm-btn').style.display = "none"; document.getElementById('sync-act-btn').style.display = "block"; touchBtn.style.background = "var(--panel-bg)"; touchBtn.style.color = "#fff"; touchBtn.innerText = "🖐 點擊觸摸黑膠 (再次點擊鬆手)";
+    } else if (type === 2) {
+      document.getElementById('puzzle-title').innerText = "【時間軸：無聲的共感夢境】"; document.getElementById('card-audio').style.display = "flex"; document.getElementById('slider1-label').innerText = "時間點"; document.getElementById('slider2-label').innerText = "環境音軌"; document.getElementById('p-touch-btn').style.display = "none"; document.getElementById('touch-ui-area').style.display = "none"; document.getElementById('p-rhythm-btn').style.display = "none"; document.getElementById('sync-act-btn').style.display = "block";
+    } else if (type === 3) {
+      document.getElementById('puzzle-title').innerText = "【鏡中獨舞：抓準重心節奏】"; document.getElementById('card-audio').style.display = "none"; document.getElementById('sync-act-btn').style.display = "none"; document.getElementById('p-touch-btn').style.display = "none"; document.getElementById('touch-ui-area').style.display = "none"; document.getElementById('p-rhythm-btn').style.display = "block"; document.getElementById('p-rhythm-btn').innerText = "🎵 跟隨舞步 (抓準光圈重合)"; document.getElementById('p-rhythm-btn').style.background = "var(--memory)";
+    }
+    this.eval(); this.puzzleLoop();
   },
-
-  close() {
-    document.getElementById('puzzle-overlay').classList.remove('show');
-    this.isTouch = false;
-  },
-
+  close() { document.getElementById('puzzle-overlay').classList.remove('show'); if (this._rafId) { cancelAnimationFrame(this._rafId); this._rafId = 0; } this.isTouch = false; this.overload = 0; World.activePrompt = null; document.getElementById('interact-prompt').style.display = 'none'; },
   toggleTouch() {
-    this.isTouch = !this.isTouch;
-    const btn = document.getElementById('p-touch-btn');
-    if (this.isTouch) {
-      btn.classList.add('active');
-      btn.innerText = "🖐 正在共感中 (冷卻)";
-    } else {
-      btn.classList.remove('active');
-      btn.innerText = "🖐 脫下手套觸摸打孔器 (聚焦)";
-    }
+    if (this.type !== 1) return; this.isTouch = !this.isTouch; const btn = document.getElementById('p-touch-btn');
+    if (this.isTouch) { btn.style.background = "var(--memory)"; btn.style.color = "#000"; btn.innerText = "🖐 正在觸摸... (注意過載！)"; } else { btn.style.background = "var(--panel-bg)"; btn.style.color = "#fff"; btn.innerText = "🖐 點擊觸碰黑膠 (再次點擊鬆手)"; }
   },
-
-  onHpf(v) {
-    this.hpf = parseInt(v);
-    document.getElementById('hpf-val-txt').innerText = `${this.hpf} Hz`;
-    this.eval();
-  },
-
-  onBpf(v) {
-    this.bpf = parseInt(v);
-    document.getElementById('bpf-val-txt').innerText = `${this.bpf} Hz`;
-    if (Sfx.filterNode) Sfx.filterNode.frequency.setTargetAtTime(this.bpf, Sfx.ctx.currentTime, 0.05);
-    this.eval();
-  },
-
+  onSlider1(v) { this.val1 = parseInt(v); document.getElementById('slider1-val-txt').innerText = this.val1; this.eval(); },
+  onSlider2(v) { this.val2 = parseInt(v); document.getElementById('slider2-val-txt').innerText = this.val2; this.eval(); },
   eval() {
-    const hpfOk = this.hpf >= 260;
-    const bpfOk = this.bpf >= 900 && this.bpf <= 1300;
-    const status = document.getElementById('p-a-status');
-
-    if (hpfOk && bpfOk) {
-      this.isAReady = true;
-      status.innerText = "【人聲鎖定】";
-      status.style.color = "var(--green)";
-      document.getElementById('speaker-tag').innerText = "收音機 (李相暮濾除警報中)";
-      document.getElementById('dialogue-text').innerText = "「媽媽，爸爸什麼時候回來？……爸爸說話有氣質，我要爸爸念詩！」";
-    } else {
-      this.isAReady = false;
-      status.innerText = hpfOk ? "搜尋童聲中..." : "低頻警報過載";
-      status.style.color = "var(--danger)";
-    }
-    this.updateBtn();
-  },
-
-  updateBtn() {
-    const btn = document.getElementById('sync-act-btn');
-    if (this.isVReady && this.isAReady) {
-      btn.classList.add('ready');
-      btn.innerText = "⚡ 記憶吻合，立即對齊 (SYNC)";
-    } else {
-      btn.classList.remove('ready');
-      btn.innerText = "⚡ 記憶對齊待命中";
+    const vStat = document.getElementById('p-v-status'); const aStat = document.getElementById('p-a-status');
+    if (this.type === 1) { this.isAReady = (this.val1 >= 20 && this.val2 >= 60 && this.val2 <= 90); aStat.innerText = this.isAReady ? "【人聲鎖定】" : "高噪訊..."; aStat.style.color = this.isAReady ? "var(--green)" : "var(--danger)"; }
+    else if (this.type === 2) { this.isVReady = (this.val1 > 70 && this.val1 < 85); this.isAReady = (this.val2 > 75 && this.val2 < 90); vStat.innerText = this.isVReady ? "【畫面重疊】" : "殘影破碎"; vStat.style.color = this.isVReady ? "var(--memory)" : "#8b949e"; aStat.innerText = this.isAReady ? "【音軌咬合】" : "頻率錯位"; aStat.style.color = this.isAReady ? "var(--green)" : "var(--danger)"; }
+    const syncBtn = document.getElementById('sync-act-btn');
+    if (this.type !== 3) {
+      if (this.isVReady && this.isAReady) { syncBtn.className = 'sync-act-btn ready'; syncBtn.innerText = "✨ 記憶已完全對齊！點擊同步 ✨"; }
+      else { syncBtn.className = 'sync-act-btn'; if (!this.isVReady && !this.isAReady) syncBtn.innerText = "⚠️ 畫面與頻率皆未對齊"; else if (!this.isVReady) syncBtn.innerText = "⚠️ 畫面尚未聚焦"; else if (!this.isAReady) syncBtn.innerText = "⚠️ 聲音頻率未鎖定"; }
     }
   },
-
-  attemptSync() {
-    if (this.isVReady && this.isAReady) {
-      Sfx.playChimes();
-      this.close();
-      Flow.showModal('【1947 年老戲院檢票口】', '小男孩抱膝蜷縮在大廳角落大哭，口中喊著「媽媽」。\\n年輕軍人何明傑手裡捏著喜劇電影票根，蹲下身摸摸孩子的頭，將眼淚用力嚥了回去。\\n\\n程曦顫抖著收回手指：「那位軍官……就是戲院老闆失蹤多年的父親！」');
+  hitRhythm() {
+    const btn = document.getElementById('p-rhythm-btn');
+    if (this.targetR > 15 && this.targetR < 35) {
+      this.hitCount++; this.targetR = 60;
+      if (this.hitCount === 3) { btn.innerText = `⚠️ 失去平衡！`; btn.style.background = "var(--danger)"; setTimeout(() => { this.close(); Flow.afterDancePuzzle(); }, 600); }
+      else { btn.innerText = `🎵 完美對齊！(${this.hitCount}/3)`; btn.style.background = "var(--green)"; setTimeout(() => { if (document.getElementById('puzzle-overlay').classList.contains('show')) { btn.style.background = "var(--memory)"; btn.innerText = "🎵 跟隨舞步 (抓準光圈重合)"; } }, 500); }
     } else {
-      alert("尚未完全對齊：\n1. 左側視覺需達 85% 清晰度。\n2. 右側低頻 >= 260Hz，帶通需在 900~1300Hz。");
+      this.hitCount = 0; this.targetR = 60; btn.innerText = "❌ 節奏錯誤，重新抓拍！"; btn.style.background = "var(--danger)"; setTimeout(() => { if (document.getElementById('puzzle-overlay').classList.contains('show')) { btn.style.background = "var(--memory)"; btn.innerText = "🎵 跟隨舞步 (抓準光圈重合)"; } }, 600);
     }
   },
-
-  initCanvases() {
-    this.vC = document.getElementById('vision-canvas');
-    this.vCtx = this.vC.getContext('2d');
-    this.vC.width = 300;
-    this.vC.height = 90;
-
-    this.wC = document.getElementById('waveform-canvas');
-    this.wCtx = this.wC.getContext('2d');
-    this.wC.width = 300;
-    this.wC.height = 90;
-    this.phase = 0;
-  },
-
+  attemptSync() { if (this.isVReady && this.isAReady) { this.close(); if (this.type === 1) { Flow.afterVinylPuzzle(); } else if (this.type === 2) { Flow.afterDreamPuzzle(); } } },
   puzzleLoop() {
-    if (!document.getElementById('puzzle-overlay').classList.contains('show')) return;
-
-    if (this.isTouch) {
-      this.overload = Math.min(100, this.overload + 0.35);
-      this.clarity = Math.min(1.0, this.clarity + 0.015);
-      if (this.overload >= 100) {
-        this.toggleTouch();
-        alert("【感官過載】程曦眼前發白陷入眩暈，被迫縮手！");
-      }
-    } else {
-      this.overload = Math.max(0, this.overload - 0.5);
-      this.clarity = Math.max(0.1, this.clarity - 0.015);
+    if (!document.getElementById('puzzle-overlay').classList.contains('show')) { this._rafId = 0; return; }
+    this._rafId = requestAnimationFrame(() => this.puzzleLoop());
+    this.vCtx.fillStyle = "#05070a"; this.vCtx.fillRect(0, 0, 300, 90);
+    if (this.type === 1) {
+      this.overload = this.isTouch ? Math.min(100, this.overload + 0.3) : Math.max(0, this.overload - 0.8); this.clarity = this.isTouch ? Math.min(1.0, this.clarity + 0.02) : Math.max(0.1, this.clarity - 0.02);
+      if (this.overload >= 100) { this.toggleTouch(); this.overload = 0; this.clarity = 0.1; alert("【過載】程曦手一抖，唱片差點掉落！"); }
+      const ow = Math.round(this.overload);
+      if (ow !== this._lastOverload) { this._lastOverload = ow; document.getElementById('p-overload-bar').style.width = ow + '%'; }
+      this.isVReady = (this.clarity >= 0.85 && this.overload < 90);
+      const vStat = document.getElementById('p-v-status');
+      const txt = this.isVReady ? "【殘影清晰】" : (this.isTouch ? "聚焦中..." : "未觸摸");
+      if (txt !== this._lastVStat) { this._lastVStat = txt; vStat.innerText = txt; vStat.style.color = this.isVReady ? "var(--memory)" : "#8b949e"; }
+      this.eval();
+      this.vCtx.save(); this.vCtx.translate(150, 45); this.recordAngle += this.isTouch ? 0.05 : 0.01; this.vCtx.rotate(this.recordAngle); this.vCtx.fillStyle = "#111"; this.vCtx.beginPath(); this.vCtx.arc(0, 0, 40, 0, Math.PI*2); this.vCtx.fill(); this.vCtx.restore();
+    } else if (this.type === 2) {
+      let offset = Math.abs(75 - this.val1); this.vCtx.globalAlpha = Math.max(0.2, 1 - (offset * 0.02)); this.vCtx.fillStyle = "#58a6ff"; this.vCtx.fillRect(140 - offset, 30, 15, 30); this.vCtx.fillStyle = "#e5b544"; this.vCtx.fillRect(160 + offset, 35, 12, 25); this.vCtx.globalAlpha = 1.0;
+    } else if (this.type === 3) {
+      this.vCtx.fillStyle = "#e5b544"; this.vCtx.fillRect(145, 30, 10, 30); this.vCtx.strokeStyle = "#fff"; this.vCtx.beginPath(); this.vCtx.arc(150, 45, 25, 0, Math.PI*2); this.vCtx.stroke(); this.targetR -= 0.6; if (this.targetR < 10) this.targetR = 60; this.vCtx.strokeStyle = "rgba(88,166,255,0.8)"; this.vCtx.beginPath(); this.vCtx.arc(150, 45, this.targetR, 0, Math.PI*2); this.vCtx.stroke();
+      const t = `節奏判定 (第 ${this.hitCount + 1}/3 步：${['旋轉','跨步','單腳重心前傾'][this.hitCount] || ''})`;
+      if (t !== this._lastATitle) { this._lastATitle = t; document.getElementById('v-title').innerText = t; }
     }
-
-    document.getElementById('p-overload-txt').innerText = `${Math.floor(this.overload)}%`;
-    const bar = document.getElementById('p-overload-bar');
-    bar.style.width = `${this.overload}%`;
-    bar.style.background = this.overload > 75 ? "var(--danger)" : "var(--accent)";
-
-    const vStat = document.getElementById('p-v-status');
-    if (this.clarity >= 0.85) {
-      this.isVReady = true;
-      vStat.innerText = "【清晰 85%+】";
-      vStat.style.color = "var(--memory)";
-    } else {
-      this.isVReady = false;
-      vStat.innerText = this.isTouch ? `聚焦中 (${Math.floor(this.clarity * 100)}%)` : "未開啟";
-      vStat.style.color = "#8b949e";
+    if (this.type !== 3) {
+      this.wCtx.fillStyle = "#030406"; this.wCtx.fillRect(0, 0, 300, 90); this.wCtx.strokeStyle = this.isAReady ? "#3fb950" : "#f85149"; this.wCtx.beginPath();
+      for(let i=0; i<=30; i++) { const x = i*10; const y = 45 + Math.sin(i*0.4 + this.phase) * (this.isAReady ? 10 : 30) * (this.isAReady ? Math.sin(i*0.3+this.phase) : (Math.random()-0.5)*2); if(i===0) this.wCtx.moveTo(x,y); else this.wCtx.lineTo(x,y); }
+      this.wCtx.stroke(); this.phase += 0.15;
     }
-
-    this.updateBtn();
-
-    const vctx = this.vCtx;
-    vctx.fillStyle = "#05070a";
-    vctx.fillRect(0, 0, this.vC.width, this.vC.height);
-    vctx.save();
-    vctx.translate(this.vC.width / 2, this.vC.height / 2);
-    vctx.globalAlpha = this.clarity;
-    vctx.strokeStyle = this.isVReady ? "#e5b544" : "#8b949e";
-    vctx.lineWidth = 1.5;
-    vctx.beginPath();
-    vctx.arc(-20, 8, 8, 0, Math.PI * 2);
-    vctx.rect(-26, 16, 12, 16);
-    vctx.arc(14, -6, 10, 0, Math.PI * 2);
-    vctx.moveTo(14, 4); vctx.lineTo(6, 22); vctx.lineTo(-10, 12);
-    vctx.stroke();
-    vctx.restore();
-
-    const wctx = this.wCtx;
-    wctx.fillStyle = "#030406";
-    wctx.fillRect(0, 0, this.wC.width, this.wC.height);
-    wctx.lineWidth = 1.5;
-    wctx.strokeStyle = this.isAReady ? "#3fb950" : "#f85149";
-    wctx.beginPath();
-    for (let i = 0; i <= 30; i++) {
-      const x = i * (this.wC.width / 30);
-      const amp = this.isAReady ? 10 : 20;
-      const n = this.isAReady ? Math.sin(i * 0.3 + this.phase) : (Math.random() - 0.5) * 2;
-      const y = this.wC.height / 2 + Math.sin(i * 0.4 + this.phase) * amp * n;
-      if (i === 0) wctx.moveTo(x, y);
-      else wctx.lineTo(x, y);
-    }
-    wctx.stroke();
-    this.phase += 0.15;
-
-    requestAnimationFrame(() => this.puzzleLoop());
   }
 };
 
-window.onload = () => World.init();
+window.addEventListener('DOMContentLoaded', () => { 
+  World.init(); 
+  Sound.init(); 
+});
 </script>
 </body>
 </html>
